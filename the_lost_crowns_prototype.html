@@ -1,0 +1,771 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1"/>
+<title>The Lost Crowns — Cute 2D Puzzle (Prototype)</title>
+<meta name="description" content="A cute 2D match-3 puzzle prototype with original 'lost princess' characters for kids."/>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Nunito:wght@600;800&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg:#fff8fe;
+    --panel:#ffffff;
+    --text:#2b2340;
+    --muted:#6b5e88;
+    --accent:#ff8bd2; /* pink */
+    --accent-2:#8be3ff; /* aqua */
+    --accent-3:#ffe27b; /* gold */
+    --accent-4:#c9b3ff; /* lavender */
+    --good:#35c67a;
+    --bad:#ff6b6b;
+    --shadow: 0 10px 26px rgba(134,85,170,0.18);
+    --radius:16px;
+    --tile: clamp(44px, 9.5vw, 68px); /* responsive */
+    --gap:10px;
+  }
+  *{box-sizing:border-box}
+  html,body{height:100%}
+  body{
+    margin:0; font-family:Nunito, system-ui, -apple-system, Segoe UI, Roboto, Arial;
+    color:var(--text);
+    background:
+      radial-gradient(600px 400px at 10% 0%, rgba(255, 139, 210,.18), transparent 60%),
+      radial-gradient(700px 500px at 110% 10%, rgba(139, 227, 255,.18), transparent 60%),
+      radial-gradient(600px 400px at 50% 120%, rgba(201, 179, 255,.18), transparent 60%),
+      var(--bg);
+  }
+
+  .wrap{max-width:1100px; margin:0 auto; padding:18px}
+  header{
+    display:flex; align-items:center; justify-content:space-between; gap:14px;
+    background:var(--panel); border-radius:var(--radius); padding:14px 16px; box-shadow:var(--shadow);
+  }
+  .brand{display:flex; align-items:center; gap:12px}
+  .logo{width:40px; height:40px; border-radius:12px; background:
+    conic-gradient(from 210deg, var(--accent), var(--accent-2), var(--accent-4), var(--accent-3), var(--accent));
+    box-shadow:0 6px 16px rgba(255,139,210,.35);
+  }
+  .brand h1{font-size:20px; margin:0}
+  .note{color:var(--muted); font-size:14px}
+
+  .main{
+    display:grid; grid-template-columns: 300px 1fr; gap:16px; margin-top:16px;
+  }
+  .panel{
+    background:var(--panel); border-radius:var(--radius); box-shadow:var(--shadow); padding:16px;
+  }
+  h2{font-size:18px; margin:0 0 10px}
+  .char{
+    display:grid; grid-template-columns:56px 1fr; gap:10px; align-items:center; padding:8px;
+    border:1.5px dashed #efdfff; border-radius:12px; margin-bottom:8px;
+    background:linear-gradient(180deg, #fff 0, #fff8ff 100%);
+    cursor:pointer;
+  }
+  .pfp{
+    width:56px; height:56px; border-radius:14px; display:grid; place-items:center; font-size:28px;
+    background: #fff1fb; border:1px solid #ffd7f1;
+  }
+  .char.active{outline:3px solid var(--accent); outline-offset:2px}
+  .char small{color:var(--muted)}
+
+  .stats{
+    display:grid; grid-template-columns:1fr 1fr; gap:8px; margin-top:10px;
+  }
+  .pill{
+    background:#fff4fe; border:1px solid #ffd7f1; border-radius:999px; padding:10px; text-align:center;
+  }
+  .pill.good{border-color:#c9f3df; background:#f2fff8}
+  .pill.bad{border-color:#ffd6d6; background:#fff4f4}
+
+  .btn{
+    display:inline-flex; align-items:center; justify-content:center;
+    gap:.5rem; padding:.75rem 1rem; border-radius:999px; font-weight:800;
+    border:2px solid transparent; background:var(--accent); color:#3d274d; cursor:pointer;
+    box-shadow:0 8px 18px rgba(255,139,210,.35); transition:.15s;
+    text-decoration:none;
+  }
+  .btn:hover{transform:translateY(-1px)}
+  .btn.ghost{background:#fff; border-color:#f0d2ff; color:#6a4b8e}
+  .btn.small{padding:.5rem .8rem; font-size:14px}
+  .btn.block{display:block; width:100%}
+
+  /* Game board */
+  .board-wrap{
+    background:var(--panel); border-radius:var(--radius); box-shadow:var(--shadow);
+    padding:14px;
+  }
+  .toolbar{
+    display:flex; align-items:center; justify-content:space-between; gap:10px; margin-bottom:10px;
+  }
+  .goal{color:#6b5e88}
+  .grid{
+    display:grid; gap:var(--gap);
+    justify-content:center; align-content:center;
+    grid-template-columns: repeat(6, var(--tile));
+    padding:8px;
+    background:linear-gradient(180deg,#fff,#fff9ff);
+    border-radius:14px; border:1px solid #f2e8ff;
+  }
+  .tile{
+    width:var(--tile); height:var(--tile); border-radius:12px;
+    display:grid; place-items:center; font-size:30px; cursor:pointer; user-select:none;
+    background: #fff; border:1.5px solid #f0e4ff; box-shadow:0 6px 12px rgba(169, 137, 255, .12) inset;
+    transition: transform .08s, background .2s, border-color .2s;
+  }
+  .tile.selected{transform:scale(0.95); border-color:#ffb3e6; background:#fff3fb}
+  .tile.pop{animation: pop .35s ease forwards}
+  @keyframes pop{50%{transform:scale(1.2)} 100%{transform:scale(0)}}
+
+  .footer{
+    margin-top:16px; text-align:center; color:var(--muted); font-size:14px;
+  }
+
+  /* Helpers */
+  .row{display:flex; gap:8px; flex-wrap:wrap}
+  .hidden{display:none !important}
+
+  /* Mobile stacking */
+  @media (max-width: 480px){
+    :root{ --gap: 6px; }
+    .main{ grid-template-columns: 1fr; }
+  }
+
+  /* Dev panel */
+  details.dev{
+    margin-top:12px;
+    background:#fff;
+    border:1px dashed #eee;
+    border-radius:10px;
+    padding:8px 12px;
+    color:#6b5e88;
+  }
+
+  /* Modal */
+  .modal{position:fixed; inset:0; display:none; align-items:center; justify-content:center; background:rgba(33, 18, 43, .35); backdrop-filter: blur(2px);}
+  .modal.show{display:flex}
+  .modal-card{background:#fff; border-radius:16px; box-shadow: var(--shadow); width:min(560px, 90vw); padding:18px; border:1px solid #f0e4ff}
+  .modal-msg{color:#2b2340; font-size:16px; line-height:1.4;}
+  .modal-actions{display:flex; gap:10px; justify-content:flex-end; margin-top:14px}
+
+  /* Toast */
+  .toast{position:fixed; left:50%; top:16px; transform:translateX(-50%); background:#fff; border:1px solid #f0e4ff; box-shadow:var(--shadow); border-radius:999px; padding:10px 14px; color:#2b2340; font-weight:800; z-index:9999; display:none}
+  .toast.show{display:block}
+</style>
+</head>
+<body>
+  <div class="wrap">
+    <header>
+      <div class="brand">
+        <div class="logo" aria-hidden="true"></div>
+        <div>
+          <h1>The Lost Crowns — Prototype</h1>
+          <div class="note">Original fairytale puzzle • Kid-friendly • Works in any modern browser</div>
+        </div>
+      </div>
+      <div class="row">
+        <button id="resetAll" class="btn ghost small" title="Reset game">Reset</button>
+        <a class="btn small" href="#howto">How to Play</a>
+      </div>
+    </header>
+
+    <div class="main">
+      <!-- LEFT PANEL: Characters & Powers -->
+      <aside class="panel">
+        <h2>Princesses & Powers</h2>
+
+        <div id="charList">
+          <button class="char active" data-id="luma" aria-pressed="true">
+            <div class="pfp" aria-hidden="true">🌙</div>
+            <div>
+              <strong>Princess Luma</strong><br>
+              <small>Moonlight Glow — reveal one hint</small>
+            </div>
+          </button>
+          <button class="char" data-id="maribel" aria-pressed="false">
+            <div class="pfp" aria-hidden="true">💧</div>
+            <div>
+              <strong>Princess Maribel</strong><br>
+              <small>Water Wash — clear any chosen tile</small>
+            </div>
+          </button>
+          <button class="char" data-id="aurelia" aria-pressed="false">
+            <div class="pfp" aria-hidden="true">🌸</div>
+            <div>
+              <strong>Princess Aurelia</strong><br>
+              <small>Vine Lift — shuffle a 3×3 area</small>
+            </div>
+          </button>
+          <button class="char" data-id="celestine" aria-pressed="false">
+            <div class="pfp" aria-hidden="true">🔮</div>
+            <div>
+              <strong>Princess Celestine</strong><br>
+              <small>Prism Beam — clear a full row</small>
+            </div>
+          </button>
+        </div>
+
+        <div style="margin-top:12px">
+          <div class="stats">
+            <div class="pill">
+              <strong>Score</strong><br>
+              <span id="score" aria-live="polite">0</span>
+            </div>
+            <div class="pill">
+              <strong>Moves</strong><br>
+              <span id="moves" aria-live="polite">25</span>
+            </div>
+          </div>
+          <div class="stats" style="margin-top:8px">
+            <div class="pill good">
+              <strong>Goal</strong><br>
+              <span id="goal">1,200</span>
+            </div>
+            <div class="pill">
+              <strong>Level</strong><br>
+              <span id="level">1</span>
+            </div>
+          </div>
+        </div>
+
+        <div style="margin-top:12px; display:grid; gap:8px">
+          <button id="usePower" class="btn block">Use Power</button>
+          <button id="shuffle" class="btn ghost block">Shuffle Board</button>
+        </div>
+
+        <div class="footer" id="howto">
+          Tip: Make lines of 3+ matching symbols. Each princess’s power is usable once per level.
+        </div>
+
+        <details class="dev">
+          <summary>Developer sanity checks (click to view)</summary>
+          <ul id="devResults" style="margin:8px 0 0 18px"></ul>
+        </details>
+      </aside>
+
+      <!-- RIGHT: Game Board -->
+      <section class="board-wrap">
+        <div class="toolbar">
+          <div class="goal">Match the magical symbols to recover crown pieces ✨</div>
+          <div class="row">
+            <button id="newLevel" class="btn small">Next Level</button>
+          </div>
+        </div>
+        <div id="grid" class="grid" role="grid" aria-label="Puzzle board"></div>
+      </section>
+    </div>
+
+    <div class="footer">© <span id="yr"></span> Fairytale Games — Original characters & artwork. Not affiliated with Disney.</div>
+  </div>
+
+  <!-- Lightweight modal -->
+  <div id="modal" class="modal" role="dialog" aria-modal="true" aria-hidden="true">
+    <div class="modal-card" role="document">
+      <div id="modalMsg" class="modal-msg"></div>
+      <div class="modal-actions">
+        <button id="modalCancel" class="btn ghost small">Cancel</button>
+        <button id="modalOk" class="btn small">OK</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast for auto-advance notice -->
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+<script>
+/* ===========================
+   THE LOST CROWNS — MATCH-3
+   =========================== */
+(() => {
+  const gridEl = document.getElementById('grid');
+  const scoreEl = document.getElementById('score');
+  const movesEl = document.getElementById('moves');
+  const goalEl  = document.getElementById('goal');
+  const levelEl = document.getElementById('level');
+  const usePowerBtn = document.getElementById('usePower');
+  const shuffleBtn  = document.getElementById('shuffle');
+  const resetAllBtn = document.getElementById('resetAll');
+  const newLevelBtn = document.getElementById('newLevel');
+  const charListEl  = document.getElementById('charList');
+  const devResults  = document.getElementById('devResults');
+
+  // Modal elements
+  const modalEl = document.getElementById('modal');
+  const modalMsgEl = document.getElementById('modalMsg');
+  const modalOk = document.getElementById('modalOk');
+  const modalCancel = document.getElementById('modalCancel');
+
+  // Toast
+  const toast = document.getElementById('toast');
+
+  document.getElementById('yr').textContent = new Date().getFullYear();
+
+  const ROWS = 6, COLS = 6;
+  const TILES = [
+    { id:'moon',   emoji:'🌙', score: 10 },
+    { id:'water',  emoji:'💧', score: 10 },
+    { id:'flower', emoji:'🌸', score: 10 },
+    { id:'crystal',emoji:'🔮', score: 10 },
+    { id:'star',   emoji:'⭐', score: 12 },
+  ];
+
+  let board = [];
+  let score = 0;
+  let moves = 25;
+  let level = 1;
+  let goal = 1200;
+  let selected = null; // {r,c}
+  let activePrincess = 'luma';
+  const powerUsed = { luma:false, maribel:false, aurelia:false, celestine:false };
+  let isTransitioningLevel = false;
+
+  // Utility
+  const randint = (n) => Math.floor(Math.random()*n);
+  const clone = (x) => JSON.parse(JSON.stringify(x));
+
+  /* ===== Lightweight modal helpers ===== */
+  function showModal(msg, {confirm=false}={}){
+    return new Promise(resolve=>{
+      modalMsgEl.textContent = msg;
+      modalEl.classList.add('show');
+      modalEl.setAttribute('aria-hidden','false');
+      modalCancel.style.display = confirm ? 'inline-flex' : 'none';
+      const onOk = () => { cleanup(); resolve(true); };
+      const onCancel = () => { cleanup(); resolve(false); };
+      function cleanup(){
+        modalEl.classList.remove('show');
+        modalEl.setAttribute('aria-hidden','true');
+        modalOk.removeEventListener('click', onOk);
+        modalCancel.removeEventListener('click', onCancel);
+        modalEl.removeEventListener('click', onBackdrop);
+      }
+      function onBackdrop(e){ if(e.target===modalEl){ onCancel(); } }
+      modalOk.addEventListener('click', onOk);
+      modalCancel.addEventListener('click', onCancel);
+      modalEl.addEventListener('click', onBackdrop);
+    });
+  }
+  const modalAlert = (msg)=> showModal(msg, {confirm:false});
+  const modalConfirm = (msg)=> showModal(msg, {confirm:true});
+
+  function showToast(msg, ms=1200){
+    toast.textContent = msg;
+    toast.classList.add('show');
+    setTimeout(()=> toast.classList.remove('show'), ms);
+  }
+
+  // Create a random tile avoiding immediate 3-in-a-row with already-filled neighbors
+  function randomTile(r, c) {
+    let candidates = clone(TILES);
+    if (c>=2 && board[r] && board[r][c-1] && board[r][c-2] && board[r][c-1].id === board[r][c-2].id)
+      candidates = candidates.filter(t => t.id !== board[r][c-1].id);
+    if (r>=2 && board[r-1] && board[r-2] && board[r-1][c] && board[r-2][c] && board[r-1][c].id === board[r-2][c].id)
+      candidates = candidates.filter(t => t.id !== board[r-1][c].id);
+    return clone(candidates[randint(candidates.length)]);
+  }
+
+  function initBoard() {
+    // Build empty grid first to avoid undefined row access
+    board = Array.from({length:ROWS}, () => Array.from({length:COLS}, () => null));
+    for (let r=0; r<ROWS; r++){
+      for (let c=0; c<COLS; c++){
+        board[r][c] = randomTile(r,c);
+      }
+    }
+    // New level starts clean at 0 score
+    score = 0;
+    for (const k in powerUsed) powerUsed[k]=false;
+    removeAllMatchesNoScore();
+    ensurePlayableBoard();
+    render();
+    updateUI();
+  }
+
+  function render() {
+    gridEl.innerHTML = '';
+    for (let r=0; r<ROWS; r++){
+      for (let c=0; c<COLS; c++){
+        const t = board[r][c];
+        const btn = document.createElement('button');
+        btn.className = 'tile';
+        btn.setAttribute('role','gridcell');
+        btn.setAttribute('tabindex','0');
+        btn.setAttribute('aria-label', `${t.id} tile at ${r+1},${c+1}`);
+        btn.textContent = t.emoji;
+        if (selected && selected.r===r && selected.c===c) btn.classList.add('selected');
+        btn.addEventListener('click', () => onTileClick(r,c));
+        gridEl.appendChild(btn);
+      }
+    }
+  }
+
+  function areAdj(a,b){
+    return a && b && (Math.abs(a.r-b.r)+Math.abs(a.c-b.c)===1);
+  }
+
+  function swap(a,b){
+    const tmp = board[a.r][a.c]; board[a.r][a.c]=board[b.r][b.c]; board[b.r][b.c]=tmp;
+  }
+
+  function onTileClick(r,c){
+    if (!selected){ selected = {r,c}; render(); return; }
+    const second = {r,c};
+    if (areAdj(selected, second)){
+      attemptMove(selected, second);
+      selected = null;
+    } else {
+      selected = {r,c};
+      render();
+    }
+  }
+
+  function attemptMove(a,b){
+    swap(a,b);
+    const matches = findMatches();
+    if (matches.length){
+      moves--;
+      resolveMatches(matches);
+    } else {
+      swap(a,b);
+    }
+    updateUI(); render();
+    checkEnd();
+  }
+
+  // Find arrays of positions forming matches (>=3)
+  function findMatches(){
+    const matches = [];
+    // rows
+    for (let r=0;r<ROWS;r++){
+      let run = [{r, c:0}];
+      for (let c=1;c<COLS;c++){
+        if (board[r][c].id === board[r][c-1].id){
+          run.push({r,c});
+        } else {
+          if (run.length>=3) matches.push(run);
+          run = [{r,c}];
+        }
+      }
+      if (run.length>=3) matches.push(run);
+    }
+    // cols
+    for (let c=0;c<COLS;c++){
+      let run = [{r:0, c}];
+      for (let r=1;r<ROWS;r++){
+        if (board[r][c].id === board[r-1][c].id){
+          run.push({r,c});
+        } else {
+          if (run.length>=3) matches.push(run);
+          run = [{r,c}];
+        }
+      }
+      if (run.length>=3) matches.push(run);
+    }
+    return matches;
+  }
+
+  function resolveMatches(matches){
+    const popSet = new Set();
+    matches.forEach(group => {
+      group.forEach(p => popSet.add(p.r+','+p.c));
+      score += group.length * 30;
+    });
+    popSet.forEach(key => {
+      const [r,c] = key.split(',').map(Number);
+      board[r][c] = null;
+    });
+    collapse();
+
+    const again = findMatches();
+    if (again.length){
+      score += 40;
+      resolveMatches(again);
+    }
+  }
+
+  // Clean board without affecting score/moves (used only on init or post-shuffle)
+  function removeAllMatchesNoScore(){
+    let m = findMatches();
+    while (m.length){
+      const popSet = new Set();
+      m.forEach(group => group.forEach(p => popSet.add(p.r+','+p.c)));
+      popSet.forEach(key => {
+        const [r,c] = key.split(',').map(Number);
+        board[r][c] = null;
+      });
+      collapse();
+      m = findMatches();
+    }
+  }
+
+  function updateUI(){
+    scoreEl.textContent = score.toLocaleString();
+    movesEl.textContent = moves;
+    levelEl.textContent = level;
+    goalEl.textContent = goal.toLocaleString();
+  }
+
+  function advanceLevel(){
+    if (isTransitioningLevel) return;
+    isTransitioningLevel = true;
+    showToast('✨ Level '+level+' complete! Advancing...');
+    level++;
+    goal = Math.round(goal * 1.35);
+    moves = 25;
+    for (const k in powerUsed) powerUsed[k]=false;
+    initBoard();
+    isTransitioningLevel = false;
+  }
+
+  function checkEnd(){
+    if (score >= goal){
+      // Auto-advance: no confirmation needed
+      advanceLevel();
+    } else if (moves <= 0){
+      modalAlert('Out of moves! Try again or use powers wisely.');
+    }
+  }
+
+  /* ===== Powers (one use per level) ===== */
+  function usePower(){
+    if (powerUsed[activePrincess]) { modalAlert('This princess’s power was already used this level.'); return; }
+    if (activePrincess==='luma'){
+      const hint = findAnyValidSwap();
+      if (!hint){ modalAlert('No hints found (try Shuffle).'); return; }
+      flashTiles(hint.a, hint.b);
+      powerUsed.luma = true;
+    }
+    else if (activePrincess==='maribel'){
+      promptPickTile('Choose a tile to wash away (clears it).', (pos)=>{
+        board[pos.r][pos.c] = null;
+        collapse();
+        score += 60;
+        moves--;
+        powerUsed.maribel = true;
+        postPowerStep();
+      });
+    }
+    else if (activePrincess==='aurelia'){
+      promptPickTile('Choose the center for a 3×3 vine shuffle.', (pos)=>{
+        const cells = cellsInSquare(pos.r, pos.c, 1);
+        const pool = cells.map(p=>board[p.r][p.c]);
+        for (let i=pool.length-1;i>0;i--){
+          const j = randint(i+1); [pool[i],pool[j]] = [pool[j],pool[i]];
+        }
+        cells.forEach((p,i)=>board[p.r][p.c] = pool[i]);
+        moves--;
+        powerUsed.aurelia = true;
+        postPowerStep();
+      });
+    }
+    else if (activePrincess==='celestine'){
+      promptPickTile('Choose any tile — its entire row will be cleared by Prism Beam.', (pos)=>{
+        for (let c=0;c<COLS;c++) board[pos.r][c]=null;
+        collapse();
+        score += 150;
+        moves--;
+        powerUsed.celestine = true;
+        postPowerStep();
+      });
+    }
+  }
+
+  function postPowerStep(){
+    updateUI(); render();
+    const m = findMatches();
+    if (m.length) resolveMatches(m);
+    updateUI(); render(); checkEnd();
+  }
+
+  function collapse(){
+    for (let c=0;c<COLS;c++){
+      let write = ROWS-1;
+      for (let r=ROWS-1;r>=0;r--){
+        if (board[r][c]!==null){
+          board[write][c] = board[r][c];
+          write--;
+        }
+      }
+      for (let r=write;r>=0;r--){
+        board[r][c] = clone(TILES[randint(TILES.length)]);
+      }
+    }
+  }
+
+  function cellsInSquare(r,c,rad){
+    const arr=[];
+    for (let i=r-rad;i<=r+rad;i++){
+      for (let j=c-rad;j<=c+rad;j++){
+        if (i>=0 && i<ROWS && j>=0 && j<COLS) arr.push({r:i,c:j});
+      }
+    }
+    return arr;
+  }
+
+  function findAnyValidSwap(){
+    const dirs = [[1,0],[-1,0],[0,1],[0,-1]];
+    for (let r=0;r<ROWS;r++){
+      for (let c=0;c<COLS;c++){
+        for (const [dr,dc] of dirs){
+          const nr=r+dr, nc=c+dc;
+          if (nr<0||nr>=ROWS||nc<0||nc>=COLS) continue;
+          swap({r,c},{r:nr,c:nc});
+          const matched = findMatches().length>0;
+          swap({r,c},{r:nr,c:nc});
+          if (matched) return {a:{r,c}, b:{r:nr,c:nc}};
+        }
+      }
+    }
+    return null;
+  }
+
+  function flashTiles(a,b){
+    const idx1 = a.r*COLS + a.c;
+    const idx2 = b.r*COLS + b.c;
+    const els = gridEl.querySelectorAll('.tile');
+    [idx1, idx2].forEach(i=>{
+      if (!els[i]) return;
+      els[i].classList.add('selected');
+      setTimeout(()=>els[i] && els[i].classList.remove('selected'), 1200);
+    });
+  }
+
+  function promptPickTile(message, cb){
+    modalAlert(message).then(()=>{
+      const handler = (e)=>{
+        const idx = [...gridEl.children].indexOf(e.target);
+        if (idx<0) return;
+        const r = Math.floor(idx/COLS), c = idx%COLS;
+        gridEl.removeEventListener('click', handler);
+        cb({r,c});
+      };
+      gridEl.addEventListener('click', handler, {once:false});
+    });
+  }
+
+  function doShuffle(costMove=true){
+    const flat = board.flat();
+    for (let i=flat.length-1;i>0;i--){
+      const j = randint(i+1); [flat[i],flat[j]] = [flat[j],flat[i]];
+    }
+    for (let r=0;r<ROWS;r++){
+      for (let c=0;c<COLS;c++){
+        board[r][c] = flat[r*COLS+c];
+      }
+    }
+    removeAllMatchesNoScore();
+    ensurePlayableBoard();
+    if (costMove){ moves = Math.max(0, moves-1); }
+    render();
+    updateUI();
+    checkEnd();
+  }
+
+  // Ensure board has a valid move; if not, reshuffle (no score changes)
+  function ensurePlayableBoard(maxTries=30){
+    let tries = 0;
+    while (!findAnyValidSwap() && tries < maxTries){
+      const flat = board.flat();
+      for (let i=flat.length-1;i>0;i--){
+        const j = randint(i+1); [flat[i],flat[j]] = [flat[j],flat[i]];
+      }
+      for (let r=0;r<ROWS;r++){
+        for (let c=0;c<COLS;c++){
+          board[r][c] = flat[r*COLS+c];
+        }
+      }
+      removeAllMatchesNoScore();
+      tries++;
+    }
+  }
+
+  /* ===== Events ===== */
+  usePowerBtn.addEventListener('click', usePower);
+
+  shuffleBtn.addEventListener('click', async ()=>{
+    if (moves<=0){ modalAlert('No moves left to shuffle.'); return; }
+    const ok = await modalConfirm('Shuffle the entire board? This costs 1 move.');
+    if (!ok) return;
+    doShuffle(true);
+  });
+
+  resetAllBtn.addEventListener('click', async ()=>{
+    const ok = await modalConfirm('Reset progress and start over?');
+    if (!ok) return;
+    score=0; moves=25; level=1; goal=1200;
+    for (const k in powerUsed) powerUsed[k]=false;
+    initBoard();
+  });
+
+  newLevelBtn.addEventListener('click', async ()=>{
+    if (score < goal){
+      const ok = await modalConfirm('You have not reached the goal. Go to next level anyway?');
+      if (!ok) return;
+    }
+    level++;
+    goal = Math.round(goal * 1.35);
+    moves = 25;
+    for (const k in powerUsed) powerUsed[k]=false;
+    initBoard();
+  });
+
+  charListEl.addEventListener('click', (e)=>{
+    const item = e.target.closest('.char'); if (!item) return;
+    charListEl.querySelectorAll('.char').forEach(c=>{
+      c.classList.remove('active');
+      c.setAttribute('aria-pressed','false');
+    });
+    item.classList.add('active');
+    item.setAttribute('aria-pressed','true');
+    activePrincess = item.getAttribute('data-id');
+  });
+
+  // Keyboard: allow Enter to "click" focused tile
+  gridEl.addEventListener('keydown', (e)=>{
+    if (e.key !== 'Enter') return;
+    const idx = [...gridEl.children].indexOf(document.activeElement);
+    if (idx<0) return;
+    const r = Math.floor(idx/COLS), c = idx%COLS;
+    onTileClick(r,c);
+  });
+
+  /* =========================
+     DEV SANITY TESTS (basic + extra)
+     ========================= */
+  function addResult(ok, msg){
+    const li = document.createElement('li');
+    li.textContent = (ok ? '✔ ' : '✖ ') + msg;
+    li.style.color = ok ? '#2e7d32' : '#c62828';
+    devResults.appendChild(li);
+    console[(ok?'log':'error')](msg);
+  }
+
+  function runSanityTests(){
+    // Test 1: Correct dimensions
+    addResult(board.length===ROWS && board.every(row=>row.length===COLS), 'Grid is 6×6 after init');
+    // Test 2: No undefined rows/tiles
+    addResult(board.every(row=>row && row.every(cell=>cell && cell.id && cell.emoji)), 'All cells defined with id+emoji');
+    // Test 3: No immediate matches after cleaning
+    const m = findMatches();
+    addResult(m.length===0, 'No pre-existing matches after init cleanup');
+    // Test 4: At least one valid move exists
+    addResult(!!findAnyValidSwap(), 'At least one valid move available');
+    // Test 5: Shuffle costs a move
+    const before = moves;
+    doShuffle(true);
+    addResult(moves === Math.max(0, before-1), 'Shuffle decrements moves by 1');
+    // Test 6: Auto-advance triggers when score >= goal
+    const oldLevel = level;
+    score = goal; // reach goal
+    checkEnd();
+    addResult(level === oldLevel + 1 && score === 0 && moves === 25, 'Auto-advance to next level resets score and moves');
+  }
+
+  // Start!
+  initBoard();
+  runSanityTests();
+})();
+</script>
+</body>
+</html>
